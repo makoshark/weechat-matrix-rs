@@ -548,10 +548,13 @@ impl Connection {
     /// The room's unread state: counts the event cache computes from read
     /// receipts, and the "marked as unread" flag.
     fn room_unread_message(room: &Room) -> ClientMessage {
+        // The server's counts cover unread that predates the event cache.
+        let server = room.unread_notification_counts();
+
         ClientMessage::RoomUnread {
             room_id: room.room_id().to_owned(),
-            unread: room.num_unread_messages(),
-            mentions: room.num_unread_mentions(),
+            unread: room.num_unread_messages().max(server.notification_count),
+            mentions: room.num_unread_mentions().max(server.highlight_count),
             marked_unread: room.is_marked_unread(),
         }
     }
