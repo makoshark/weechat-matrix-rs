@@ -52,9 +52,10 @@ use matrix_sdk::{
         },
         events::{
             receipt::{ReceiptThread, ReceiptType},
-            room::member::RoomMemberEventContent, AnyMessageLikeEventContent,
-            AnySyncEphemeralRoomEvent, AnySyncStateEvent, AnySyncTimelineEvent,
-            AnyToDeviceEvent, SyncStateEvent,
+            room::member::RoomMemberEventContent,
+            AnyMessageLikeEventContent, AnySyncEphemeralRoomEvent,
+            AnySyncStateEvent, AnySyncTimelineEvent, AnyToDeviceEvent,
+            SyncStateEvent,
         },
         MilliSecondsSinceUnixEpoch, OwnedDeviceId, OwnedEventId, OwnedRoomId,
         OwnedTransactionId, OwnedUserId,
@@ -550,7 +551,11 @@ impl Connection {
             for receipt_type in [ReceiptType::Read, ReceiptType::ReadPrivate] {
                 for thread in [ReceiptThread::Unthreaded, ReceiptThread::Main] {
                     if let Ok(Some((event_id, receipt))) = room
-                        .load_user_receipt(receipt_type.clone(), thread, &user_id)
+                        .load_user_receipt(
+                            receipt_type.clone(),
+                            thread,
+                            &user_id,
+                        )
                         .await
                     {
                         receipts.push((event_id, receipt.ts));
