@@ -1454,7 +1454,12 @@ impl MatrixRoom {
 
     /// Mirror the room's unread state into the WeeChat hotlist, so rooms read
     /// or marked unread in other clients show up the same way here.
-    pub fn apply_unread(&self, unread: u64, mentions: u64, marked_unread: bool) {
+    pub fn apply_unread(
+        &self,
+        unread: u64,
+        mentions: u64,
+        marked_unread: bool,
+    ) {
         let buffer_handle = self.buffer_handle();
         let Ok(buffer) = buffer_handle.upgrade() else {
             return;
