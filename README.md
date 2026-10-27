@@ -357,6 +357,12 @@ members, ignoring case; text in backticks is left alone. To complete `@kay` to
 
     /set weechat.completion.default_template "%(nicks)|%(irc_channels)|%(matrix_mentions)"
 
+# Highlights
+
+Messages that the account's push rules flag as highlights (mentions of you,
+`@room`, keywords) carry WeeChat's `notify_highlight` tag, so they highlight
+and reach the hotlist the way they do in Element.
+
 # Helpful Commands
 
 `/help matrix` will print information about the `/matrix` command.
