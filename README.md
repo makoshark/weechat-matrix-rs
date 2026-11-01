@@ -331,6 +331,10 @@ A short `bt` from the crashing thread is often not enough to tell whether the
 Matrix plugin, WeeChat itself, another plugin, or shutdown cleanup owns the
 block.
 
+A message that fails to send because of a network error is retried, with
+growing pauses, for `matrix-rust.network.send_retry_timeout` seconds (default
+300) before the plugin gives up and reports the failure in the buffer.
+
 A message you send is shown dimmed until the server accepts it. If sending
 fails, the line turns the error color and gets the `matrix_send_failed` tag, and
 the buffer notes that the message was not sent; send it again by hand.

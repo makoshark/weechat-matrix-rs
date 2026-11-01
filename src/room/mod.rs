@@ -1893,8 +1893,14 @@ impl MatrixRoom {
                 let content = AnyMessageLikeEventContent::Reaction(
                     ReactionEventContent::new(Annotation::new(target, input.key)),
                 );
-                if let Err(error) =
-                    connection.send_message(self.room(), content, None).await
+                if let Err(error) = connection
+                    .send_message(
+                        self.room(),
+                        content,
+                        None,
+                        self.send_retry_timeout(),
+                    )
+                    .await
                 {
                     self.print_error(&format!("Failed to send reaction: {error}"));
                 }
@@ -2811,6 +2817,7 @@ impl MatrixRoom {
                     room,
                     AnyMessageLikeEventContent::RoomMessage(content),
                     Some(transaction_id.clone()),
+                    self.send_retry_timeout(),
                 )
                 .await
             {
@@ -2852,6 +2859,11 @@ impl MatrixRoom {
                 message
             ));
         }
+    }
+
+    fn send_retry_timeout(&self) -> Duration {
+        let seconds = self.config.borrow().network().send_retry_timeout();
+        Duration::from_secs(seconds.max(0) as u64)
     }
 
     fn print_error(&self, message: &str) {
