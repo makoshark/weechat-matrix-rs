@@ -271,6 +271,9 @@ turn a direct message back into a normal room:
 The buffer name, its type and message notification tags follow the change,
 also when it is made in another client.
 
+Shortcodes in messages, `/me` emotes and edits are replaced with the emoji
+before sending (`matrix-rust.input.emoji_shortcodes`, on by default).
+
 # Matrix Spaces
 
 Space buffers use a `+` prefix in their short name, while ordinary room buffers

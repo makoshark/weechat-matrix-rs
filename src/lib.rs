@@ -11,6 +11,7 @@ mod emxc;
 mod render;
 mod room;
 mod server;
+mod shortcodes;
 mod thread_continuation;
 mod utils;
 mod verification_buffer;

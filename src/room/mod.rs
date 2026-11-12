@@ -115,6 +115,7 @@ use crate::{
         RedactedMessage, RedactedReaction, Render, RenderedEvent, ReplyContext,
     },
     server::{InnerServer, MatrixServer, ThreadRoute},
+    shortcodes::expand_shortcodes,
     thread_continuation::ThreadKey,
     utils::{Edit, VerificationEvent},
     PLUGIN_NAME,
@@ -1253,6 +1254,7 @@ impl MatrixRoom {
             self.latest_thread_event_ids.borrow().get(root).cloned()
         });
 
+        let input = self.expand_shortcodes(input);
         let markdown = self.config.borrow().input().markdown_input();
         let (input, mentioned) = if markdown {
             link_mentions(&input, &self.members.nicks())
@@ -1277,6 +1279,15 @@ impl MatrixRoom {
             mentions.room = room_mention;
         }
         content
+    }
+
+    /// Replace `:shortcode:`s in typed text if `input.emoji_shortcodes` is on.
+    fn expand_shortcodes(&self, input: String) -> String {
+        if self.config.borrow().input().emoji_shortcodes() {
+            expand_shortcodes(&input)
+        } else {
+            input
+        }
     }
 
     fn server(&self) -> Option<MatrixServer> {
@@ -1406,6 +1417,7 @@ impl MatrixRoom {
     }
 
     pub async fn send_emote(&self, buffer: &Buffer<'_>, body: String) {
+        let body = self.expand_shortcodes(body);
         let thread_root = thread_root_from_buffer(buffer);
         let latest_thread_event = thread_root.as_ref().and_then(|root| {
             self.latest_thread_event_ids.borrow().get(root).cloned()
@@ -2960,6 +2972,7 @@ impl MatrixRoom {
         message: String,
         thread_root: Option<OwnedEventId>,
     ) {
+        let message = self.expand_shortcodes(message);
         let Some(connection) = self.connection.borrow().clone() else {
             self.print_error("Not connected. Please connect first.");
             return;
