@@ -86,7 +86,9 @@ impl RoomBuffer {
             .unwrap_or_default()
     }
 
-    pub fn short_names(&self) -> Vec<String> {
+    /// Buffer number and short name of the room buffer and its thread
+    /// buffers.
+    pub fn short_names(&self) -> Vec<(i32, String)> {
         let mut handles =
             self.inner.borrow().iter().cloned().collect::<Vec<_>>();
         handles.extend(self.thread_buffers.borrow().values().cloned());
@@ -95,7 +97,7 @@ impl RoomBuffer {
             .into_iter()
             .filter_map(|handle| {
                 let buffer = handle.upgrade().ok()?;
-                Some(buffer.short_name().into_owned())
+                Some((buffer.number(), buffer.short_name().into_owned()))
             })
             .collect()
     }
