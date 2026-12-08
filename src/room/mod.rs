@@ -695,6 +695,22 @@ fn edit_message_content(
     RoomMessageEventContentWithoutRelation::new(MessageType::Text(text))
 }
 
+/// Add the mentions of an edit's new text. The SDK notifies only users
+/// the original message didn't mention.
+fn edit_with_mentions(
+    mut content: RoomMessageEventContentWithoutRelation,
+    mentioned_user_ids: Vec<OwnedUserId>,
+    room_mention: bool,
+) -> RoomMessageEventContentWithoutRelation {
+    if !mentioned_user_ids.is_empty() || room_mention {
+        let mut mentions =
+            matrix_sdk::ruma::events::Mentions::with_user_ids(mentioned_user_ids);
+        mentions.room = room_mention;
+        content.mentions = Some(mentions);
+    }
+    content
+}
+
 fn make_emote_message_content(
     body: String,
     thread_root: Option<OwnedEventId>,
@@ -1798,10 +1814,6 @@ impl MatrixRoom {
 
     pub fn alias(&self) -> Option<OwnedRoomAliasId> {
         maybe_active_room(&self.room).and_then(|room| room.canonical_alias())
-    }
-
-    pub(crate) fn own_user_id(&self) -> OwnedUserId {
-        self.own_user_id.clone()
     }
 
     pub fn room_id(&self) -> &RoomId {
@@ -3010,12 +3022,22 @@ impl MatrixRoom {
         let room = self.room().clone();
         let error_event_id = event_id.clone();
         let markdown = self.config.borrow().input().markdown_input();
+        let content = if markdown {
+            let (message, mentioned) =
+                link_mentions(&message, &self.members.nicks());
+            let room_mention = mentions_room(&message);
+            edit_with_mentions(
+                edit_message_content(message, markdown),
+                mentioned,
+                room_mention,
+            )
+        } else {
+            edit_message_content(message, markdown)
+        };
 
         match connection
             .spawn(async move {
-                let edit = EditedContent::RoomMessage(edit_message_content(
-                    message, markdown,
-                ));
+                let edit = EditedContent::RoomMessage(content);
                 let content = room
                     .make_edit_event(&event_id, edit)
                     .await
@@ -4852,6 +4874,39 @@ mod tests {
         // Name still unknown, or buffer already named.
         assert_eq!(rename(&id_name, room_id.as_str(), false), None);
         assert_eq!(rename("example_org.#old", "#lab", false), None);
+    }
+
+    #[test]
+    fn edits_carry_new_mentions() {
+        let user_id = UserId::parse("@ada:example.org").unwrap();
+        let (text, mentioned) = link_mentions(
+            "thanks @Ada",
+            &[("Ada".to_owned(), user_id.clone())],
+        );
+        let content = edit_with_mentions(
+            edit_message_content(text, true),
+            mentioned,
+            false,
+        );
+
+        let mentions = content.mentions.expect("edit has mentions");
+        assert!(mentions.user_ids.contains(&user_id));
+        assert!(!mentions.room);
+        match content.msgtype {
+            MessageType::Text(text) => assert!(text
+                .formatted
+                .expect("formatted body")
+                .body
+                .contains("https://matrix.to/#/@ada:example.org")),
+            _ => panic!("expected a text message"),
+        }
+        assert!(edit_with_mentions(
+            edit_message_content("plain".to_owned(), true),
+            Vec::new(),
+            false
+        )
+        .mentions
+        .is_none());
     }
 
     #[test]
