@@ -50,6 +50,7 @@ use weechat::{Prefix, Weechat};
 use crate::{room::WeechatRoomMember, utils::ToTag};
 
 /// The rendered version of an event.
+#[derive(Clone)]
 pub struct RenderedEvent {
     /// The UNIX timestamp of the event.
     pub message_timestamp: isize,
@@ -194,7 +195,7 @@ fn hex_encode(input: &[u8]) -> String {
     encoded
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct RenderedLine {
     /// The tags of the line.
     pub tags: Vec<String>,
@@ -202,7 +203,7 @@ pub struct RenderedLine {
     pub message: String,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct RenderedContent {
     /// The collection of lines that the event has.
     pub lines: Vec<RenderedLine>,
